@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Asa-Pal App</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@700&family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <link rel="manifest" href="manifest.json">
+    <script>
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('sw.js').catch(err => console.log("ServiceWorker registration failed: ", err));
+      }
+    </script>
+
+    <style>
+        /* ==========================================================================
+           1. テーマカラー・共通設定（朝のやる気を引き出すビタミンカラー）
+           ========================================================================== */
+        :root {
+            --sunrise-orange: #FF7043;   /* メイン：元気の出るオレンジ */
+            --fresh-teal: #00ACC1;       /* サブ：爽やかなティールブルー */
+            --sunny-yellow: #FFD54F;     /* アクセント：明るいイエロー */
+            --bg-cream: #FFF9F2;         /* 背景：目に優しい淡いクリーム色 */
+            --text-main: #2C3E50;        /* 文字：深いネイビー */
+            --text-muted: #607D8B;       /* 補足文字：グレー */
+            --card-shadow: 0 8px 24px rgba(0, 0, 0, 0.05);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Noto Sans JP', sans-serif;
+            background-color: var(--bg-cream);
+            color: var(--text-main);
+            padding: 20px;
+            max-width: 600px; /* スマホで見やすい横幅に制限 */
+            margin: 0 auto;
+            padding-bottom: 60px; /* 下部ナビゲーション用の余白 */
+        }
+
+        /* ==========================================================================
+           2. ヘッダー・共通コンポーネント
+           ========================================================================== */
+        header {
+            text-align: center;
+            padding: 20px 0;
+            margin-bottom: 20px;
+        }
+
+        header h1 {
+            font-family: 'Poppins', sans-serif;
+            font-size: 36px;
+            color: var(--sunrise-orange);
+            letter-spacing: 1px;
+        }
+
+        header p {
+            font-size: 14px;
+            color: var(--text-muted);
+            margin-top: 5px;
+        }
+
+        .section-card {
+            background: #FFFFFF;
+            border-radius: 24px;
+            padding: 24px;
+            margin-bottom: 24px;
+            box-shadow: var(--card-shadow);
+            border: 1px solid rgba(0,0,0,0.02);
+        }
+
+        .section-title {
+            font-size: 20px;
+            font-weight: 700;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--text-main);
+        }
+
+        .section-title i {
+            color: var(--sunrise-orange);
+        }
+
+        /* ==========================================================================
+           3. ① 天気予報エリア
+           ========================================================================== */
+        .weather-container {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .weather-day {
+            background: #FFFDFB;
+            border: 1px solid #FFEBE5;
+            border-radius: 16px;
+            padding: 12px 8px;
+            text-align: center;
+        }
+
+        .weather-day .day-label {
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--text-muted);
+        }
+
+        .weather-day i {
+            font-size: 32px;
+            margin: 10px 0;
+            color: var(--sunny-yellow);
+        }
+        .weather-day i.fa-umbrella {
+            color: var(--fresh-teal);
+        }
+
+        .weather-day .temp {
+            font-size: 15px;
+            font-weight: 700;
+        }
+
+        .weather-day .humidity {
+            font-size: 11px;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+
+        .advice-box {
+            background: #FFFDE7;
+            border-left: 5px solid var(--sunny-yellow);
+            padding: 12px 16px;
+            border-radius: 0 12px 12px 0;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        /* ==========================================================================
+           4. ② 国内・経済・バスケ / ③ 世界情勢 / ④ トレンド エリア
+           ========================================================================== */
+        .news-list {
+            list-style: none;
+        }
+
+        .news-item {
+            padding: 12px 0;
+            border-bottom: 1px solid #F0F4F8;
+        }
+
+        .news-item:last-child {
+            border-bottom: none;
+            padding-bottom: 0;
+        }
+
+        .news-tag {
+            display: inline-block;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 2px 8px;
+            border-radius: 20px;
+            color: white;
+            margin-bottom: 6px;
+        }
+        .tag-economy { background-color: var(--sunrise-orange); }
+        .tag-bleague { background-color: #111111; }
+        .tag-world { background-color: var(--fresh-teal); }
+        .tag-trend { background-color: #E91E63; }
+
+        .news-text {
+            font-size: 15px;
+            line-height: 1.6;
+            font-weight: 700;
+        }
+
+        .news-summary {
+            font-size: 13px;
+            color: var(--text-muted);
+            margin-top: 4px;
+            line-height: 1.5;
+        }
+
+        /* 視覚的補足：経済グラフ風デザイン */
+        .mini-chart {
+            background: #F8FAFC;
+            border-radius: 12px;
+            padding: 12px;
+            margin-top: 8px;
+        }
+        .chart-row {
+            display: flex;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+        .chart-row:last-child { margin-bottom: 0; }
+        .chart-label { width: 80px; font-size: 12px; color: var(--text-muted); }
+        .chart-bar-bg { flex-grow: 1; height: 16px; background: #E2E8F0; border-radius: 8px; overflow: hidden; margin-right: 10px; }
+        .chart-bar-fill { height: 100%; background: linear-gradient(90deg, var(--sunrise-orange), var(--sunny-yellow)); border-radius: 8px; }
+        .chart-value { font-size: 12px; font-weight: 700; width: 40px; text-align: right; }
+
+        /* ==========================================================================
+           5. アプリケーション設定（パーソナライズ）
+           ========================================================================== */
+        .setting-group {
+            margin-bottom: 15px;
+        }
+        .setting-group label {
+            display: block;
+            font-size: 14px;
+            font-weight: 700;
+            margin-bottom: 6px;
+        }
+        .setting-group select, .setting-group input {
+            width: 100%;
+            padding: 10px;
+            border-radius: 10px;
+            border: 1px solid #CBD5E1;
+            font-size: 14px;
+            background: #F8FAFC;
+        }
+        .save-btn {
+            display: block;
+            width: 100%;
+            padding: 12px;
+            background: var(--sunrise-orange);
+            color: white;
+            border: none;
+            border-radius: 12px;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            text-align: center;
+            margin-top: 20px;
+        }
+
+        /* ==========================================================================
+           6. ボトムナビゲーション（タブ切り替え用）
+           ========================================================================== */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 100%;
+            max-width: 600px;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            display: flex;
+            justify-content: space-around;
+            padding: 10px 0;
+            box-shadow: 0 -4px 16px rgba(0,0,0,0.05);
+            border-top: 1px solid rgba(0,0,0,0.05);
+            border-radius: 16px 16px 0 0;
+            z-index: 100;
+        }
+
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            font-size: 11px;
+            color: var(--text-muted);
+            cursor: pointer;
+            text-decoration: none;
+            font-weight: 700;
+        }
+
+        .nav-item i {
+            font-size: 20px;
+            margin-bottom: 2px;
+        }
+
+        .nav-item.active {
+            color: var(--sunrise-orange);
+        }
+
+        /* 画面の表示・非表示制御 */
+        .page { display: none; }
+        .page.active { display: block; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>Asa-Pal</h1>
+        <p>5分で整う、あなたの朝のパートナー</p>
+    </header>
+
+    <main id="page-home" class="page active">
+        
+        <section class="section-card">
+            <div class="section-title">
+                <i class="fa-solid fa-cloud-sun"></i>
+                <h2>3日間の天気予報</h2>
+            </div>
+            <div class="weather-container">
+                <div class="weather-day">
+                    <div class="day-label">今日</div>
+                    <i class="fa-solid fa-sun"></i>
+                    <div class="temp">26° / 18°</div>
+                    <div class="humidity">湿度 45%</div>
+                </div>
+                <div class="weather-day">
+                    <div class="day-label">明日</div>
+                    <i class="fa-solid fa-cloud-sun"></i>
+                    <div class="temp">24° / 19°</div>
+                    <div class="humidity">湿度 55%</div>
+                </div>
+                <div class="weather-day">
+                    <div class="day-label">明後日</div>
+                    <i class="fa-solid fa-umbrella"></i>
+                    <div class="temp">21° / 16°</div>
+                    <div class="humidity">湿度 85%</div>
+                </div>
+            </div>
+            <div class="advice-box">
+                <strong>💡 今日のアドバイス:</strong><br>
+                日中は快晴で過ごしやすいですが、夕方から急に冷え込む可能性があります。薄手の上着を一枚持って出かけると安心です！
+            </div>
+        </section>
+
+        <section class="section-card">
+            <div class="section-title">
+                <i class="fa-solid fa-chart-line"></i>
+                <h2>国内ニュース ＆ Bリーグ</h2>
+            </div>
+            <ul class="news-list">
+                <li class="news-item">
+                    <span class="news-tag tag-economy">経済メイン</span>
+                    <div class="news-text">主要企業の春闘、平均賃上げ率が過去最高の5.1%に達する見込み</div>
+                    <div class="news-summary">インフレ（物価高）への対抗策として、33年ぶりの高い伸び率。今後は中小企業への波及が焦点となります。</div>
+                    <div class="mini-chart">
+                        <div class="chart-row">
+                            <div class="chart-label">今年(5.1%)</div>
+                            <div class="chart-bar-bg"><div class="chart-bar-fill" style="width: 100%;"></div></div>
+                            <div class="chart-value">★最高</div>
+                        </div>
+                        <div class="chart-row">
+                            <div class="chart-label">昨年(3.5%)</div>
+                            <div class="chart-bar-bg"><div class="chart-bar-fill" style="width: 68%; background: var(--text-muted);"></div></div>
+                            <div class="chart-value">上昇</div>
+                        </div>
+                    </div>
+                </li>
+                <li class="news-item">
+                    <span class="news-tag tag-bleague">B.LEAGUE</span>
+                    <div class="news-text">🏀 広島ドラゴンフライズが劇的な逆転で悲願の初優勝！</div>
+                    <div class="news-summary">ワイルドカードからの奇跡の「下剋上」を達成。堅実なディフェンスが光った勝負でした。</div>
+                </li>
+            </ul>
+        </section>
+
+        <section class="section-card">
+            <div class="section-title">
+                <i class="fa-solid fa-earth-americas"></i>
+                <h2>3分でわかる世界情勢</h2>
+            </div>
+            <ul class="news-list">
+                <li class="news-item">
+                    <span class="news-tag tag-world">国際ルール</span>
+                    <div class="news-text">欧州で「AI規制法」が世界に先駆けて本格始動</div>
+                    <div class="news-summary"><strong>ざっくり言うと：</strong>AIの便利さを活かしつつ、偽情報の拡散やプライバシー侵害を防ぐための世界で一番厳しいルールが始まりました。私たちの使うスマホアプリの審査も、今後少し安全重視に変わるかもしれません。</div>
+                </li>
+            </ul>
+        </section>
+
+        <section class="section-card">
+            <div class="section-title">
+                <i class="fa-solid fa-fire"></i>
+                <h2>ネクスト・トレンド予報</h2>
+            </div>
+            <ul class="news-list">
+                <li class="news-item">
+                    <span class="news-tag tag-trend">ガジェット</span>
+                    <div class="news-text">スマホの次に来る？「AIスマートグラス」が急速に普及中</div>
+                    <div class="news-summary">メガネをかけるだけで、目の前の空間に道案内や翻訳テキストが表示されるデバイス。軽量化が進み、日常使いする人が増えています。</div>
+                </li>
+            </ul>
+        </section>
+
+    </main>
+
+    <div id="page-settings" class="page">
+        <section class="section-card">
+            <div class="section-title">
+                <i class="fa-solid fa-gear"></i>
+                <h2>アプリ設定</h2>
+            </div>
+            <div class="setting-group">
+                <label>地域設定（天気予報）</label>
+                <select id="setting-region">
+                    <option value="tokyo">東京都 千代田区</option>
+                    <option value="osaka">大阪府 大阪市</option>
+                    <option value="nagoya">愛知県 名古屋市</option>
+                    <option value="fukuoka">福岡県 福岡市</option>
+                    <option value="sapporo">北海道 札幌市</option>
+                </select>
+            </div>
+            <div class="setting-group">
+                <label>Bリーグ お気に入りチーム</label>
+                <select>
+                    <option>広島ドラゴンフライズ</option>
+                    <option>宇都宮ブレックス</option>
+                    <option>千葉ジェッツ</option>
+                    <option>琉球ゴールデンキングス</option>
+                    <option>その他（全体速報）</option>
+                </select>
+            </div>
+            <button class="save-btn" onclick="saveSettings()">設定を保存して更新</button>
+        </section>
+    </div>
+
+    nav class="bottom-nav">
+        <div class="nav-item active" onclick="switchPage('page-home', this)">
+            <i class="fa-solid fa-house"></i>
+            <span>朝の確認</span>
+        </div>
+        <div class="nav-item" onclick="switchPage('page-settings', this)">
+            <i class="fa-solid fa-sliders"></i>
+            <span>地域設定</span>
+        </div>
+    </nav>
+
+    <script>
+        function switchPage(pageId, element) {
+            // すべてのページを非表示にする
+            document.querySelectorAll('.page').forEach(page => {
+                page.classList.remove('active');
+            });
+            // 選択されたページを表示する
+            document.getElementById(pageId).classList.add('active');
+
+            // ナビゲーションのactiveクラスを付け替える
+            document.querySelectorAll('.nav-item').forEach(item => {
+                item.classList.remove('active');
+            });
+            element.classList.add('active');
+            
+            // 画面切り替え時に最上部へスクロール
+            window.scrollTo(0, 0);
+        }
+
+        function saveSettings() {
+            const region = document.getElementById('setting-region').value;
+            alert('設定を保存しました！地域の予報をアップデートします。');
+            switchPage('page-home', document.querySelectorAll('.nav-item')[0]);
+        }
+    <// ==========================================================================
+// 7. 自動更新用 JavaScript (OpenWeatherMap API連携)
+// ==========================================================================
+
+// ⚠️ 【重要】ここにステップ1で取得したあなたのAPIキーを貼り付けてください！
+const API_KEY = "67aa175c5c9442ad70147f74a6e5be30"; 
+
+// 各地域の緯度・経度データ（APIで天気を特定するために必要）
+const REGION_COORDINATES = {
+    tokyo:   { lat: 35.6895, lon: 139.6917, name: "東京都 千代田区" },
+    osaka:   { lat: 34.6937, lon: 135.5023, name: "大阪府 大阪市" },
+    nagoya:  { lat: 35.1815, lon: 136.9066, name: "愛知県 名古屋市" },
+    fukuoka: { lat: 33.5904, lon: 130.4017, name: "福岡県 福岡市" },
+    sapporo: { lat: 43.0621, lon: 141.3544, name: "北海道 札幌市" }
+};
+
+// アプリ起動時に初期データを読み込む
+window.addEventListener('DOMContentLoaded', () => {
+    updateWeather('tokyo'); // 最初は東京の天気を表示
+});
+
+// 画面切り替え用の関数（元のコードのまま）
+function switchPage(pageId, element) {
+    document.querySelectorAll('.page').forEach(page => {
+        page.classList.remove('active');
+    });
+    document.getElementById(pageId).classList.add('active');
+    document.querySelectorAll('.nav-item').forEach(item => {
+        item.classList.remove('active');
+    });
+    element.classList.add('active');
+    window.scrollTo(0, 0);
+}
+
+// ⚙️ 設定保存ボタンを押した時の処理
+function saveSettings() {
+    const selectedRegion = document.getElementById('setting-region').value;
+    
+    // 天気データを再取得して画面を更新
+    updateWeather(selectedRegion);
+    
+    alert('設定を保存しました！地域の予報をアップデートします。');
+    // ホーム画面に戻る
+    switchPage('page-home', document.querySelectorAll('.nav-item')[0]);
+}
+
+// 🌤️ サーバーから天気予報をダウンロードして画面を書き換える中心機能
+async function updateWeather(regionKey) {
+    const coords = REGION_COORDINATES[regionKey];
+    if (!coords) return;
+
+    // 画面上の「地域名」表示を切り替える
+    document.querySelector('#page-home h2').innerText = `${coords.name} の予報`;
+
+    // 16日間の3時間ごと予報が取れるAPIのURL（無料プラン用）
+    const url = `https://api.openweathermap.org/data/2.5/forecast?lat=${coords.lat}&lon=${coords.lon}&appid=${API_KEY}&units=metric&lang=ja`;
+
+    try {
+        const response = await fetch(url);
+        if (!response.ok) throw new Error('データの取得に失敗しました');
+        const data = await response.json();
+
+        // APIデータは3時間ごとのため、大まかに「今日・明日・明後日」の正午(12:00)のデータを抽出
+        const dailyData = filterThreeDays(data.list);
+        
+        // 画面の「天気カード」を本物のデータで書き換える
+        renderWeatherGrid(dailyData);
+        
+        // AIの代わりに、今日の天気に応じた自動アドバイス文章を生成
+        generateAdvice(dailyData[0]);
+
+    } catch (error) {
+        console.error(error);
+        alert('天気データの自動更新に失敗しました。APIキーが正しいか、または有効化されるまで最大数時間待ってみてください。');
+    }
+}
+
+// 3時間ごとのデータから、毎日12:00のデータを3日分拾う便利関数
+function filterThreeDays(list) {
+    const filtered = [];
+    list.forEach(item => {
+        if (item.dt_txt.includes("12:00:00") && filtered.length < 3) {
+            filtered.push(item);
+        }
+    });
+    // 万が一12:00のデータが足りない場合は直近のデータを詰める
+    if(filtered.length === 0) {
+        filtered.push(list[0], list[8], list[16]);
+    }
+    return filtered;
+}
+
+// 取得したデータをHTML（画面）に流し込む関数
+function renderWeatherGrid(days) {
+    const labels = ["今日", "明日", "明後日"];
+    const container = document.querySelector('.weather-container');
+    container.innerHTML = ''; // 一度古い表示を消す
+
+    days.forEach((day, index) => {
+        const tempMax = Math.round(day.main.temp_max);
+        const tempMin = Math.round(day.main.temp_min);
+        const humidity = day.main.humidity;
+        const weatherId = day.weather[0].id;
+        
+        // 天気アイコンの判定（OpenWeatherのID基準）
+        let iconClass = 'fa-sun';
+        if (weatherId >= 200 && weatherId < 600) iconClass = 'fa-umbrella'; // 雨・雷
+        else if (weatherId >= 600 && weatherId < 700) iconClass = 'fa-snowflake'; // 雪
+        else if (weatherId > 800) iconClass = 'fa-cloud'; // 曇り
+
+        const tileHtml = `
+            <div class="weather-day">
+                <div class="day-label">${labels[index]}</div>
+                <i class="fa-solid ${iconClass}"></i>
+                <div class="temp">${tempMax}° / ${tempMin}°</div>
+                <div class="humidity">湿度 ${humidity}%</div>
+            </div>
+        `;
+        container.innerHTML += tileHtml;
+    });
+}
+
+// 今日の天気（湿度や気温）を見て自動でアドバイスを作る関数
+function generateAdvice(today) {
+    const adviceBox = document.querySelector('.advice-box');
+    const weather = today.weather[0].main;
+    const humidity = today.main.humidity;
+    
+    let text = "今日も良い一日を！";
+    if (weather === 'Rain' || weather === 'Drizzle') {
+        text = "今日は雨が降りやすいです。お出かけには折りたたみ傘を忘れずに持って行ってくださいね。";
+    } else if (humidity > 70) {
+        text = "少しジメジメした朝です。通気性の良い服装を選ぶと、一日を快適に過ごせますよ！";
+    } else if (humidity < 40) {
+        text = "空気が乾燥しています。お出かけ前の水分補給や、リップクリームでの保湿がおすすめです。";
+    } else {
+        text = "心地よい朝です！絶好のスタート日和。今日やりたいことを1つ決めて出発しましょう！";
+    }
+    
+    adviceBox.innerHTML = `<strong>💡 今日のアドバイス:</strong><br>${text}`;
+}>
+</body>
+</html>
